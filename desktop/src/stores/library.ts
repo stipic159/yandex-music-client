@@ -15,6 +15,12 @@ export interface LikedAlbum {
   liked_at: number;
 }
 
+export interface PinnedArtist {
+  id: string;
+  name: string;
+  cover_url: string | null;
+}
+
 interface LibraryState {
   likedIds: string[];
   dislikedIds: string[];
@@ -25,6 +31,8 @@ interface LibraryState {
   playlists: Playlist[];
   pinned: number[];
   hidden: number[];
+  pinnedWave: boolean;
+  pinnedArtists: PinnedArtist[];
   storageUid: number | null;
   storageBound: boolean;
   loading: boolean;
@@ -32,6 +40,8 @@ interface LibraryState {
 
 const PIN_BASE = "mashiro.pinned";
 const HIDE_BASE = "mashiro.hiddenPlaylists";
+const PIN_WAVE_BASE = "mashiro.pinnedWave";
+const PIN_ARTISTS_BASE = "mashiro.pinnedArtists";
 const ALBUM_KEY = "mashiro.likedAlbums";
 
 function scopedKey(base: string, uid: number | null): string {
@@ -92,6 +102,8 @@ export const useLibraryStore = defineStore("library", {
     playlists: [],
     pinned: [],
     hidden: [],
+    pinnedWave: false,
+    pinnedArtists: [],
     storageUid: null,
     storageBound: false,
     loading: false,
@@ -142,6 +154,8 @@ export const useLibraryStore = defineStore("library", {
       if (uid === null) {
         this.pinned = [];
         this.hidden = [];
+        this.pinnedWave = false;
+        this.pinnedArtists = [];
         return;
       }
 
@@ -168,6 +182,60 @@ export const useLibraryStore = defineStore("library", {
 
       this.pinned = pinned;
       this.hidden = hidden;
+
+      const waveKey = scopedKey(PIN_WAVE_BASE, uid);
+      this.pinnedWave = localStorage.getItem(waveKey) === "1";
+
+      const artistsKey = scopedKey(PIN_ARTISTS_BASE, uid);
+      try {
+        const raw = localStorage.getItem(artistsKey);
+        this.pinnedArtists = raw ? JSON.parse(raw) : [];
+      } catch {
+        this.pinnedArtists = [];
+      }
+    },
+
+    togglePinWave() {
+      this.ensureAccount();
+      this.pinnedWave = !this.pinnedWave;
+      const waveKey = scopedKey(PIN_WAVE_BASE, this.storageUid);
+      if (this.pinnedWave) {
+        localStorage.setItem(waveKey, "1");
+        Notify.create({ message: "«Моя волна» закреплена" });
+      } else {
+        localStorage.removeItem(waveKey);
+        Notify.create({ message: "«Моя волна» откреплена" });
+      }
+    },
+
+    isArtistPinned(id: string): boolean {
+      return this.pinnedArtists.some((a) => String(a.id) === String(id));
+    },
+
+    togglePinArtist(artist: {
+      id: string;
+      name: string;
+      cover_url?: string | null;
+    }) {
+      this.ensureAccount();
+      const exists = this.isArtistPinned(artist.id);
+      if (exists) {
+        this.pinnedArtists = this.pinnedArtists.filter(
+          (a) => String(a.id) !== String(artist.id),
+        );
+        Notify.create({ message: `Исполнитель «${artist.name}» откреплен` });
+      } else {
+        this.pinnedArtists.push({
+          id: String(artist.id),
+          name: artist.name,
+          cover_url: artist.cover_url ?? null,
+        });
+        Notify.create({ message: `Исполнитель «${artist.name}» закреплен` });
+      }
+      const artistsKey = scopedKey(PIN_ARTISTS_BASE, this.storageUid);
+      try {
+        localStorage.setItem(artistsKey, JSON.stringify(this.pinnedArtists));
+      } catch {}
     },
 
     ensureAccount() {

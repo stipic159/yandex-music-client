@@ -36,11 +36,11 @@ export type LyricsAnnotationMark = "off" | "underline" | "dot" | "tint";
 export type LyricsTranslateMode = "under" | "replace";
 export type AiTrackAction = "none" | "skip" | "dislike";
 
-export type TopbarLinkId = "liked" | "playlists" | "stats"
+export type TopbarLinkId = "liked" | "disliked" | "playlists" | "stats"
   | "settings" | "wave" | "library" | "search" | "concerts";
 
 export type NavItemId = "home" | "search" | "wave"
-  | "liked" | "playlists" | "library" | "stats" | "concerts";
+  | "liked" | "disliked" | "playlists" | "library" | "stats" | "concerts";
 
 export type HomeSectionId = | "playlists" | "waves" | "picks"
   | "releases" | "neuro" | "recent" | "concerts";

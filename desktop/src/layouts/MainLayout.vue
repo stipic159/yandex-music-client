@@ -430,6 +430,135 @@
         </div>
 
         <q-scroll-area class="min-h-0 flex-1">
+          <!-- Pinned Wave -->
+          <div
+            v-if="library.pinnedWave"
+            class="group/wave flex min-w-0 flex-none cursor-pointer items-center gap-2.5 mx-2 my-1 rounded-[calc(var(--radius)*0.8333)] px-3 py-[6px] text-[calc(13px*var(--text-scale,1))] bg-[var(--surface-2)]/60 hover:bg-[var(--surface-2)] transition-colors border border-[color:color-mix(in_srgb,var(--accent)_25%,transparent)]"
+            :class="route.path === '/wave' ? 'bg-[color-mix(in_srgb,var(--accent)_12%,transparent)] !border-[var(--accent)]' : ''"
+            @click="router.push('/wave')"
+          >
+            <div
+              class="flex items-center justify-center flex-none w-[30px] h-[30px] rounded-[7px] bg-gradient-to-tr from-[var(--accent)] to-[#f59e0b] text-white shadow-sm"
+            >
+              <Icon name="mingcute:wave-line" :size="16" />
+            </div>
+            <div class="col" style="min-width: 0">
+              <div class="truncate text-[calc(13px*var(--text-scale,1))] font-medium text-[color:var(--fg)]">Моя волна</div>
+            </div>
+            <button
+              type="button"
+              class="w-[22px] h-[22px] rounded-full p-0 border-0 bg-[var(--accent)] text-white flex items-center justify-center opacity-0 group-hover/wave:opacity-100 transition-opacity hover:scale-105 active:scale-95 cursor-pointer"
+              title="Запустить Мою волну"
+              @click.stop="player.wave()"
+            >
+              <Icon name="mingcute:play-fill" :size="12" />
+            </button>
+            <Icon
+              name="mingcute:pin-2-fill"
+              :size="13"
+              class="text-[color:var(--accent)]"
+            />
+            <q-menu context-menu touch-position class="select-none overflow-x-hidden max-w-[268px] !rounded-[var(--radius)] border border-[color:var(--line)] bg-[var(--surface-2)] shadow-[var(--elev-1)]">
+              <div class="p-[4px] min-w-[178px] max-w-[260px] overflow-x-hidden">
+                <div
+                  class="flex items-center gap-[8px] h-[26px] px-[7px] py-0 rounded-[calc(var(--radius)*0.5833)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
+                  v-close-popup
+                  @click="player.wave()"
+                >
+                  <Icon name="mingcute:play-fill" :size="15" />
+                  <span>Включить волну</span>
+                </div>
+                <div
+                  class="flex items-center gap-[8px] h-[26px] px-[7px] py-0 rounded-[calc(var(--radius)*0.5833)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
+                  v-close-popup
+                  @click="router.push('/wave')"
+                >
+                  <Icon name="mingcute:wave-line" :size="15" />
+                  <span>Открыть страницу волны</span>
+                </div>
+                <div class="h-[1px] mx-[6px] my-[4px] bg-[var(--line)]" />
+                <div
+                  class="flex items-center gap-[8px] h-[26px] px-[7px] py-0 rounded-[calc(var(--radius)*0.5833)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
+                  v-close-popup
+                  @click="library.togglePinWave()"
+                >
+                  <Icon name="gravity-ui:pin-slash" :size="15" />
+                  <span>Открепить Мою волну</span>
+                </div>
+              </div>
+            </q-menu>
+          </div>
+
+          <!-- Pinned Artists -->
+          <div
+            v-if="library.pinnedArtists.length"
+            class="mx-1 mt-1 mb-1"
+          >
+            <div class="px-3 py-1 text-[11px] font-semibold tracking-[-0.01em] text-[color:var(--fg-faint)] flex items-center justify-between">
+              <span>Артисты</span>
+              <span class="text-[10px]">{{ library.pinnedArtists.length }}</span>
+            </div>
+            <div
+              v-for="a in library.pinnedArtists"
+              :key="`pinned-artist-${a.id}`"
+              class="group/art flex min-w-0 flex-none cursor-pointer items-center gap-2.5 my-px rounded-[calc(var(--radius)*0.8333)] px-3 py-[5px] text-[calc(13px*var(--text-scale,1))] transition-[background] duration-150 hover:bg-[color-mix(in_srgb,var(--fg)_7%,transparent)]"
+              :class="route.path === `/artist/${a.id}` ? 'bg-[color-mix(in_srgb,var(--fg)_8%,transparent)]' : ''"
+              @click="router.push(`/artist/${a.id}`)"
+            >
+              <div
+                class="flex items-center justify-center flex-none w-[28px] h-[28px] rounded-full overflow-hidden bg-[var(--surface-2)]"
+              >
+                <img
+                  v-if="a.cover_url"
+                  :src="a.cover_url"
+                  loading="lazy"
+                  decoding="async"
+                  class="w-full h-full object-cover block"
+                />
+                <Icon v-else name="mingcute:user-2-line" :size="14" class="text-[color:var(--fg-faint)]" />
+              </div>
+              <div class="col" style="min-width: 0">
+                <div class="truncate text-[calc(13px*var(--text-scale,1))]">{{ a.name }}</div>
+              </div>
+              <Icon
+                name="mingcute:pin-2-line"
+                :size="13"
+                class="text-[color:var(--accent)] flex-none"
+              />
+
+              <q-menu context-menu touch-position class="select-none overflow-x-hidden max-w-[268px] !rounded-[var(--radius)] border border-[color:var(--line)] bg-[var(--surface-2)] shadow-[var(--elev-1)]">
+                <div class="p-[4px] min-w-[178px] max-w-[260px] overflow-x-hidden">
+                  <div
+                    class="flex items-center gap-[8px] h-[26px] px-[7px] py-0 rounded-[calc(var(--radius)*0.5833)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
+                    v-close-popup
+                    @click="router.push(`/artist/${a.id}`)"
+                  >
+                    <Icon name="mingcute:user-2-line" :size="15" />
+                    <span>Открыть артиста</span>
+                  </div>
+                  <div
+                    class="flex items-center gap-[8px] h-[26px] px-[7px] py-0 rounded-[calc(var(--radius)*0.5833)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
+                    v-close-popup
+                    @click="player.waveByArtist({ id: a.id, name: a.name })"
+                  >
+                    <Icon name="mingcute:wave-line" :size="15" />
+                    <span>Волна по артисту</span>
+                  </div>
+                  <div class="h-[1px] mx-[6px] my-[4px] bg-[var(--line)]" />
+                  <div
+                    class="flex items-center gap-[8px] h-[26px] px-[7px] py-0 rounded-[calc(var(--radius)*0.5833)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
+                    v-close-popup
+                    @click="library.togglePinArtist(a)"
+                  >
+                    <Icon name="gravity-ui:pin-slash" :size="15" />
+                    <span>Открепить</span>
+                  </div>
+                </div>
+              </q-menu>
+            </div>
+          </div>
+
+          <!-- Playlists -->
           <div
             v-for="pl in sidebarPlaylists"
             :key="pl.kind"
@@ -759,6 +888,8 @@
     <TrackLyricsDialog />
     <TrailerDialog />
     <AppDialog />
+    <VideoPlayerModal />
+    <SimilarTracksDialog />
     <NavItemEditDialog
       v-model="navDialogOpen"
       title="Пункт боковой панели"
@@ -821,6 +952,8 @@ import TogetherDock from "@/components/together/TogetherDock.vue";
 import TrackLyricsDialog from "@/components/player/TrackLyricsDialog.vue";
 import TrailerDialog from "@/components/dialog/TrailerDialog.vue";
 import AppDialog from "@/components/common/AppDialog.vue";
+import VideoPlayerModal from "@/components/player/VideoPlayerModal.vue";
+import SimilarTracksDialog from "@/components/dialog/SimilarTracksDialog.vue";
 import WindowControls from "@/components/window/WindowControls.vue";
 import { trackLyricsDialog, trailerDialog } from "@/lib/dialogs";
 import {

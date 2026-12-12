@@ -56,6 +56,13 @@ export const ALL_NAV_ITEMS: Record<NavItemId, NavItemMeta> = {
     icon: "mingcute:heart-line",
     description: "Треки с лайками",
   },
+  disliked: {
+    id: "disliked",
+    to: "/disliked",
+    label: "Черный список",
+    icon: "mingcute:heart-crack-line",
+    description: "Не понравившиеся треки, альбомы и исполнители",
+  },
   playlists: {
     id: "playlists",
     to: "/playlists",
@@ -95,6 +102,13 @@ export const ALL_PROFILE_LINKS: Record<TopbarLinkId, TopbarLinkMeta> = {
     label: "Любимое",
     icon: "mingcute:heart-line",
     description: "Треки с лайками",
+  },
+  disliked: {
+    id: "disliked",
+    to: "/disliked",
+    label: "Черный список",
+    icon: "mingcute:heart-crack-line",
+    description: "Не понравившиеся треки, альбомы и исполнители",
   },
   playlists: {
     id: "playlists",

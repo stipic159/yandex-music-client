@@ -1,12 +1,24 @@
 use tauri::State;
 
 use crate::state::AppState;
-use crate::yandex::{PlaylistDto, PlaylistTracksDto, TrackDto, Yandex};
+use crate::yandex::{AlbumBriefDto, ArtistDto, PlaylistDto, PlaylistTracksDto, TrackDto, Yandex};
 
 #[tauri::command]
 pub async fn get_liked_tracks(state: State<'_, AppState>) -> Result<Vec<TrackDto>, String> {
     let session = state.session()?;
     Yandex::new(&session.token).liked_tracks(session.uid).await
+}
+
+#[tauri::command]
+pub async fn get_liked_artists(state: State<'_, AppState>) -> Result<Vec<ArtistDto>, String> {
+    let session = state.session()?;
+    Yandex::new(&session.token).liked_artists(session.uid).await
+}
+
+#[tauri::command]
+pub async fn get_liked_albums(state: State<'_, AppState>) -> Result<Vec<AlbumBriefDto>, String> {
+    let session = state.session()?;
+    Yandex::new(&session.token).liked_albums(session.uid).await
 }
 
 #[tauri::command]
@@ -184,5 +196,60 @@ pub async fn playlist_recommendations(
     let session = state.session()?;
     Yandex::new(&session.token)
         .playlist_recommendations(session.uid, kind)
+        .await
+}
+
+#[tauri::command]
+pub async fn get_similar_playlists(
+    uid: Option<i64>,
+    kind: i64,
+    state: State<'_, AppState>,
+) -> Result<Vec<PlaylistDto>, String> {
+    let session = state.session()?;
+    let owner = uid.unwrap_or(session.uid);
+    Yandex::new(&session.token)
+        .similar_playlists(owner, kind)
+        .await
+}
+
+#[tauri::command]
+pub async fn get_disliked_tracks(state: State<'_, AppState>) -> Result<Vec<TrackDto>, String> {
+    let session = state.session()?;
+    Yandex::new(&session.token).disliked_tracks(session.uid).await
+}
+
+#[tauri::command]
+pub async fn get_disliked_artists(state: State<'_, AppState>) -> Result<Vec<ArtistDto>, String> {
+    let session = state.session()?;
+    Yandex::new(&session.token).disliked_artists(session.uid).await
+}
+
+#[tauri::command]
+pub async fn get_disliked_albums(state: State<'_, AppState>) -> Result<Vec<AlbumBriefDto>, String> {
+    let session = state.session()?;
+    Yandex::new(&session.token).disliked_albums(session.uid).await
+}
+
+#[tauri::command]
+pub async fn remove_dislike_track(id: String, state: State<'_, AppState>) -> Result<bool, String> {
+    let session = state.session()?;
+    Yandex::new(&session.token)
+        .set_like(session.uid, &id, true, true)
+        .await
+}
+
+#[tauri::command]
+pub async fn remove_dislike_artist(id: String, state: State<'_, AppState>) -> Result<bool, String> {
+    let session = state.session()?;
+    Yandex::new(&session.token)
+        .remove_dislike_artist(session.uid, &id)
+        .await
+}
+
+#[tauri::command]
+pub async fn remove_dislike_album(id: String, state: State<'_, AppState>) -> Result<bool, String> {
+    let session = state.session()?;
+    Yandex::new(&session.token)
+        .remove_dislike_album(session.uid, &id)
         .await
 }

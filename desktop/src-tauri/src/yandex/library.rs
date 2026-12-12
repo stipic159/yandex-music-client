@@ -91,6 +91,164 @@ impl Yandex {
         Ok(list.iter().map(map_track).collect())
     }
 
+    pub async fn liked_artists(&self, uid: i64) -> Result<Vec<ArtistDto>, String> {
+        let result = self
+            .get_result(&format!("/users/{uid}/likes/artists"))
+            .await?;
+
+        let mut artists = Vec::new();
+        if let Some(arr) = result.as_array() {
+            for item in arr {
+                let a_val = item.get("artist").unwrap_or(item);
+                if let Ok(a) = serde_json::from_value::<YArtist>(a_val.clone()) {
+                    artists.push(map_artist(&a));
+                }
+            }
+        }
+        Ok(artists)
+    }
+
+    pub async fn liked_albums(&self, uid: i64) -> Result<Vec<AlbumBriefDto>, String> {
+        let result = self
+            .get_result(&format!("/users/{uid}/likes/albums"))
+            .await?;
+
+        let mut albums = Vec::new();
+        if let Some(arr) = result.as_array() {
+            for item in arr {
+                let a_val = item.get("album").unwrap_or(item);
+                if let Ok(a) = serde_json::from_value::<YAlbum>(a_val.clone()) {
+                    albums.push(map_album_brief(&a));
+                }
+            }
+        }
+        Ok(albums)
+    }
+
+    pub async fn disliked_tracks(&self, uid: i64) -> Result<Vec<TrackDto>, String> {
+        let ids = self.disliked_ids(uid).await?;
+        if ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        let joined = ids.iter().take(200).cloned().collect::<Vec<_>>().join(",");
+        let result = self
+            .get_result(&format!("/tracks?track-ids={joined}"))
+            .await?;
+        let list: Vec<YTrack> = serde_json::from_value(result).map_err(|e| e.to_string())?;
+        Ok(list.iter().map(map_track).collect())
+    }
+
+    pub async fn disliked_artists(&self, uid: i64) -> Result<Vec<ArtistDto>, String> {
+        let result = self
+            .get_result(&format!("/users/{uid}/dislikes/artists"))
+            .await?;
+
+        let mut artists = Vec::new();
+        if let Some(arr) = result.as_array() {
+            for item in arr {
+                let a_val = item.get("artist").unwrap_or(item);
+                if let Ok(a) = serde_json::from_value::<YArtist>(a_val.clone()) {
+                    artists.push(map_artist(&a));
+                }
+            }
+        }
+        Ok(artists)
+    }
+
+    pub async fn disliked_albums(&self, uid: i64) -> Result<Vec<AlbumBriefDto>, String> {
+        let result = self
+            .get_result(&format!("/users/{uid}/dislikes/albums"))
+            .await?;
+
+        let mut albums = Vec::new();
+        if let Some(arr) = result.as_array() {
+            for item in arr {
+                let a_val = item.get("album").unwrap_or(item);
+                if let Ok(a) = serde_json::from_value::<YAlbum>(a_val.clone()) {
+                    albums.push(map_album_brief(&a));
+                }
+            }
+        }
+        Ok(albums)
+    }
+
+    pub async fn remove_dislike_artist(&self, uid: i64, artist_id: &str) -> Result<bool, String> {
+        if uid <= 0 {
+            return Err("Нет данных аккаунта".to_string());
+        }
+        let url = format!("{BASE}/users/{uid}/dislikes/artists/remove");
+        let resp = self
+            .http
+            .post(&url)
+            .header("Authorization", self.auth())
+            .header("X-Yandex-Music-Client", MUSIC_CLIENT)
+            .header("Content-Type", "application/x-www-form-urlencoded")
+            .body(format!("artist-id={}", urlencode(artist_id)))
+            .send()
+            .await
+            .map_err(|e| e.to_string())?;
+        if resp.status().is_success() {
+            Ok(true)
+        } else {
+            Err(format!("Не удалось снять дизлайк: {}", resp.status()))
+        }
+    }
+
+    pub async fn remove_dislike_album(&self, uid: i64, album_id: &str) -> Result<bool, String> {
+        if uid <= 0 {
+            return Err("Нет данных аккаунта".to_string());
+        }
+        let url = format!("{BASE}/users/{uid}/dislikes/albums/remove");
+        let resp = self
+            .http
+            .post(&url)
+            .header("Authorization", self.auth())
+            .header("X-Yandex-Music-Client", MUSIC_CLIENT)
+            .header("Content-Type", "application/x-www-form-urlencoded")
+            .body(format!("album-id={}", urlencode(album_id)))
+            .send()
+            .await
+            .map_err(|e| e.to_string())?;
+        if resp.status().is_success() {
+            Ok(true)
+        } else {
+            Err(format!("Не удалось снять дизлайк: {}", resp.status()))
+        }
+    }
+
+    pub async fn similar_playlists(&self, uid: i64, kind: i64) -> Result<Vec<PlaylistDto>, String> {
+        let mut raw_list = Vec::new();
+        if let Ok(result) = self.get_result(&format!("/users/{uid}/playlists/{kind}")).await {
+            if let Some(arr) = result.get("similarPlaylists").and_then(|v| v.as_array()) {
+                raw_list.extend(arr.clone());
+            }
+        }
+        if raw_list.is_empty() {
+            if let Ok(result) = self.get_result(&format!("/users/{uid}/playlists/{kind}/similar")).await {
+                if let Some(arr) = result.get("similarPlaylists").and_then(|v| v.as_array()).or_else(|| result.as_array()) {
+                    raw_list.extend(arr.clone());
+                }
+            }
+        }
+
+        let mut playlists = Vec::new();
+        for item in raw_list {
+            let p_val = item.get("playlist").unwrap_or(&item);
+            if let Ok(p) = serde_json::from_value::<YPlaylist>(p_val.clone()) {
+                playlists.push(PlaylistDto {
+                    kind: p.kind,
+                    title: p.title.unwrap_or_else(|| "Без названия".to_string()),
+                    track_count: p.track_count.unwrap_or(0),
+                    cover_url: cover_url(&p.cover.and_then(|c| c.uri).or(p.og_image)),
+                    owner_uid: p.owner.and_then(|o| o.uid),
+                });
+            }
+        }
+        Ok(playlists)
+    }
+
+
+
     pub async fn playlists(&self, uid: i64) -> Result<Vec<PlaylistDto>, String> {
         let result = self
             .get_result(&format!("/users/{uid}/playlists/list"))

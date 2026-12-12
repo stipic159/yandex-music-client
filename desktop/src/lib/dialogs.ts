@@ -12,6 +12,16 @@ export function openTrackLyrics(track: Track): void {
   trackLyricsDialog.open = true;
 }
 
+export const similarTracksDialog = reactive<{
+  open: boolean;
+  track: Track | null;
+}>({ open: false, track: null });
+
+export function openSimilarTracks(track: Track): void {
+  similarTracksDialog.track = track;
+  similarTracksDialog.open = true;
+}
+
 export const trailerDialog = reactive<{
   open: boolean;
   kind: TrailerKind;

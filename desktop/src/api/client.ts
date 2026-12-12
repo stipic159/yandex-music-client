@@ -4,7 +4,10 @@ import type {
   AiTrackResult,
   AlbumBrief,
   AlbumPage,
+  Artist,
   ArtistPage,
+  Clip,
+  ClipStream,
   ConcertBrief,
   ConcertLocation,
   ConcertPage,
@@ -92,6 +95,16 @@ export const api = {
 
   artistTracks: (id: string) => call<Track[]>("get_artist_tracks", { id }),
 
+  artistClips: (id: string) => call<Clip[]>("get_artist_clips", { id }),
+
+  clip: (id: string) => call<Clip>("get_clip", { id }),
+
+  clipStream: (id: string, embedUrl?: string | null) =>
+    call<ClipStream>("get_clip_stream", { id, embedUrl: embedUrl ?? null }),
+
+  openVideoWindow: (url: string, title: string) =>
+    call<void>("open_video_window", { url, title }),
+
   concertsFeed: (locations?: number[] | null) =>
     call<ConcertBrief[]>("get_concerts_feed", {
       locations: locations && locations.length ? locations : null,
@@ -99,6 +112,8 @@ export const api = {
   concertLocations: () => call<ConcertLocation[]>("get_concert_locations"),
   artistConcerts: (id: string) =>
     call<ConcertBrief[]>("get_artist_concerts", { id }),
+  similarArtists: (id: string) =>
+    call<Artist[]>("get_similar_artists", { id }),
 
   concert: (id: string, artistId?: string | null) =>
     call<ConcertPage>("get_concert", { id, artist_id: artistId ?? null }),
@@ -123,6 +138,19 @@ export const api = {
   search: (text: string) => call<SearchResult>("search_tracks", { text }),
 
   likedTracks: () => call<Track[]>("get_liked_tracks"),
+  likedArtists: () => call<Artist[]>("get_liked_artists"),
+  likedAlbums: () => call<AlbumBrief[]>("get_liked_albums"),
+
+  dislikedTracks: () => call<Track[]>("get_disliked_tracks"),
+  dislikedArtists: () => call<Artist[]>("get_disliked_artists"),
+  dislikedAlbums: () => call<AlbumBrief[]>("get_disliked_albums"),
+
+  removeDislikeTrack: (id: string) =>
+    call<boolean>("remove_dislike_track", { id }),
+  removeDislikeArtist: (id: string) =>
+    call<boolean>("remove_dislike_artist", { id }),
+  removeDislikeAlbum: (id: string) =>
+    call<boolean>("remove_dislike_album", { id }),
 
   likedIds: () => call<string[]>("get_liked_ids"),
 
@@ -209,6 +237,12 @@ export const api = {
   searchSuggest: (text: string) => call<string[]>("search_suggest", { text }),
 
   similarTracks: (id: string) => call<Track[]>("get_similar_tracks", { id }),
+
+  similarPlaylists: (kind: number | string, uid?: number | null) =>
+    call<Playlist[]>("get_similar_playlists", {
+      uid: uid ?? null,
+      kind: Number(kind),
+    }),
 
   playlistRecommendations: (kind: number | string) =>
     call<Track[]>("playlist_recommendations", { kind: Number(kind) }),

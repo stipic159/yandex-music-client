@@ -157,6 +157,9 @@ pub struct ArtistPageDto {
     pub tracks: Vec<TrackDto>,
     pub albums: Vec<AlbumBriefDto>,
     pub covers: Vec<String>,
+    pub labels: Vec<String>,
+    pub major: Option<String>,
+    pub donate_url: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -282,4 +285,24 @@ pub struct ConcertPageDto {
     pub venue: Option<ConcertPlaceDto>,
     pub artist_tracks: Vec<TrackDto>,
     pub artist_concerts: Vec<ConcertBriefDto>,
+}
+
+#[derive(Serialize, Clone)]
+pub struct ClipDto {
+    pub id: String,
+    pub title: String,
+    pub cover_url: Option<String>,
+    pub duration_ms: Option<i64>,
+    pub video_url: Option<String>,
+    pub hls_url: Option<String>,
+    pub embed_url: Option<String>,
+    pub track_id: Option<String>,
+    pub artists: Vec<ArtistDto>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+pub struct ClipStreamDto {
+    pub hls_url: Option<String>,
+    pub video_url: Option<String>,
+    pub duration_ms: Option<i64>,
 }

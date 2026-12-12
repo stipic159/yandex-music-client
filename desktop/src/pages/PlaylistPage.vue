@@ -555,7 +555,6 @@
       <q-virtual-scroll
         v-if="rows.length"
         ref="virtualRef"
-        v-slot="{ item }"
         class="flex-auto min-h-0 overflow-x-hidden pb-[18px] [&_.q-virtual-scroll__content]:min-w-0"
         data-track-scroll
         :items="rows"
@@ -563,21 +562,65 @@
         :virtual-scroll-slice-size="20"
         @scroll="onTracksScroll"
       >
-        <TrackRow
-          :key="`${item.track.id}-${item.index}`"
-          :track="item.track"
-          :index="item.index"
-          :playlist-kind="props.kind"
-          :dragging="dragFrom === item.index"
-          :drop-target="dragOver === item.index && dragFrom !== item.index"
-          :selectable="true"
-          :selected="isRowSelected(item.track)"
-          :downloaded="localIds.has(item.track.id)"
-          @play="playFrom(item.index)"
-          @remove="removeAt(item.index)"
-          @reorder-start="startReorder"
-          @toggle-select="toggleRow(item.track, $event)"
-        />
+        <template #default="{ item }">
+          <TrackRow
+            :key="`${item.track.id}-${item.index}`"
+            :track="item.track"
+            :index="item.index"
+            :playlist-kind="props.kind"
+            :dragging="dragFrom === item.index"
+            :drop-target="dragOver === item.index && dragFrom !== item.index"
+            :selectable="true"
+            :selected="isRowSelected(item.track)"
+            :downloaded="localIds.has(item.track.id)"
+            @play="playFrom(item.index)"
+            @remove="removeAt(item.index)"
+            @reorder-start="startReorder"
+            @toggle-select="toggleRow(item.track, $event)"
+          />
+        </template>
+
+        <template #after>
+          <div v-if="similarPlaylists.length" class="mt-8 mb-6 px-1">
+            <div class="text-[calc(16px*var(--text-scale,1))] font-semibold mb-3 flex items-center gap-2">
+              <span>Похожие плейлисты</span>
+              <span class="text-[color:var(--fg-faint)] text-[12px] font-normal">{{ similarPlaylists.length }}</span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
+              <div
+                v-for="pl in similarPlaylists"
+                :key="pl.kind"
+                class="group relative flex flex-col p-2.5 rounded-[var(--radius)] bg-[var(--surface-2)]/50 hover:bg-[var(--surface-2)] transition-[background] duration-150 cursor-pointer"
+                @click="openSimilarPlaylist(pl)"
+              >
+                <div class="relative w-full aspect-square rounded-[calc(var(--radius)*0.75)] overflow-hidden bg-[var(--surface-2)] flex items-center justify-center">
+                  <img
+                    v-if="pl.cover_url"
+                    :src="pl.cover_url"
+                    loading="lazy"
+                    decoding="async"
+                    class="w-full h-full object-cover"
+                  />
+                  <Icon v-else name="mingcute:playlist-2-line" :size="32" class="text-[color:var(--fg-faint)]" />
+                  <button
+                    type="button"
+                    class="absolute right-2 bottom-2 w-9 h-9 rounded-full bg-[var(--accent)] text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-150 shadow-md hover:scale-105 active:scale-95 border-0 cursor-pointer"
+                    title="Слушать плейлист"
+                    @click.stop="playSimilarPlaylist(pl)"
+                  >
+                    <Icon name="mingcute:play-fill" :size="18" />
+                  </button>
+                </div>
+                <div class="mt-2 text-[calc(13px*var(--text-scale,1))] font-medium truncate text-[color:var(--fg)]">
+                  {{ pl.title }}
+                </div>
+                <div class="text-[calc(11px*var(--text-scale,1))] text-[color:var(--fg-faint)] truncate">
+                  {{ plural(pl.track_count, 'трек', 'трека', 'треков') }}
+                </div>
+              </div>
+            </div>
+          </div>
+        </template>
       </q-virtual-scroll>
 
       <div
@@ -1377,6 +1420,35 @@ function playPlaylistWave() {
   void router.push("/wave");
 }
 
+const similarPlaylists = ref<Playlist[]>([]);
+
+async function loadSimilarPlaylists() {
+  similarPlaylists.value = [];
+  try {
+    const list = await api.similarPlaylists(props.kind);
+    similarPlaylists.value = list;
+  } catch {
+    similarPlaylists.value = [];
+  }
+}
+
+function openSimilarPlaylist(pl: Playlist) {
+  void router.push(`/playlists/${pl.kind}`);
+}
+
+async function playSimilarPlaylist(pl: Playlist) {
+  try {
+    const data = await api.playlistTracks(pl.kind);
+    if (!data.tracks.length) {
+      Notify.create({ message: "В плейлисте нет треков" });
+      return;
+    }
+    await player.playQueue(data.tracks, 0);
+  } catch {
+    Notify.create({ message: "Не удалось загрузить плейлист" });
+  }
+}
+
 async function playRecommended() {
   try {
     const list = await api.playlistRecommendations(props.kind);
@@ -1614,6 +1686,7 @@ async function load() {
   closePicker();
   applyMeta(cached);
   loading.value = !cached.length;
+  void loadSimilarPlaylists();
 
   void swr<Playlist[]>("home.playlists", () => api.playlists(), {
     onData: () => applyMeta(tracks.value),

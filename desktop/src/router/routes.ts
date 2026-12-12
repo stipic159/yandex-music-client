@@ -31,6 +31,11 @@ const routes: RouteRecordRaw[] = [
         component: () => import("@/pages/LikedPage.vue"),
       },
       {
+        path: "disliked",
+        name: "disliked",
+        component: () => import("@/pages/DislikedPage.vue"),
+      },
+      {
         path: "playlists",
         name: "playlists",
         component: () => import("@/pages/PlaylistsPage.vue"),

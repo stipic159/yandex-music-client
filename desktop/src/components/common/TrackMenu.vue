@@ -40,9 +40,19 @@
       <div
         class="flex items-center gap-[8px] h-[26px] px-[7px] py-0 rounded-[calc(var(--radius)*0.5833)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:text-[color:var(--fg-faint)] [&_svg]:flex-none [&_svg]:[transition:color_0.1s_ease] [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
         v-close-popup
+        @click="showSimilar"
+      >
+        <Icon name="mingcute:route-line" :size="18" />
+        <span>Показать похожие треки</span>
+      </div>
+
+      <div
+        class="flex items-center gap-[8px] h-[26px] px-[7px] py-0 rounded-[calc(var(--radius)*0.5833)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] ease-[ease] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:text-[color:var(--fg-faint)] [&_svg]:flex-none [&_svg]:[transition:color_0.1s_ease] [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
+        v-close-popup
         @click="playSimilar"
-      >        <Icon name="mingcute:route-line" :size="18" />
-        <span>Похожие треки</span>
+      >
+        <Icon name="mingcute:play-circle-line" :size="18" />
+        <span>Включить похожие треки</span>
       </div>
 
       <div
@@ -399,12 +409,11 @@ import { Notify } from "quasar";
 import { useRouter } from "vue-router";
 import { api } from "@/api/client";
 import type { Track, TrackInfo } from "@/api/types";
-import { openTrackLyrics } from "@/lib/dialogs";
+import { openSimilarTracks, openTrackLyrics, openTrailerDialog } from "@/lib/dialogs";
 import { artistNames, formatDuration } from "@/lib/format";
 import { useLibraryStore } from "@/stores/library";
 import { usePlayerStore } from "@/stores/player/index";
 import { clearOverride, getOverride, setOverride } from "@/lib/censorOverrides";
-import { openTrailerDialog } from "@/lib/dialogs";
 import { ensureCensorList, isCensored, prefersOriginal } from "@/lib/censor";
 import { useUiStore } from "@/stores/ui/index";
 
@@ -479,6 +488,10 @@ function playArtistWave() {
   const artist = props.track.artists?.[0];
   if (!artist?.id) return;
   void player.waveByArtist({ id: artist.id, name: artist.name });
+}
+
+function showSimilar() {
+  openSimilarTracks(props.track);
 }
 
 async function playSimilar() {

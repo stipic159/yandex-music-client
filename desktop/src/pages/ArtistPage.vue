@@ -85,6 +85,13 @@
                     plural(artist.albums_count, "альбом", "альбома", "альбомов")
                   }}
                 </span>
+                <span
+                  v-if="artistLabel"
+                  class="text-[color:var(--fg-faint)] truncate max-w-[280px]"
+                  :title="artistLabel"
+                >
+                  · {{ artistLabel }}
+                </span>
               </div>
 
               <div
@@ -119,6 +126,31 @@
                   <span>Волна по артисту</span>
                 </button>
 
+                <button
+                  v-if="artist.donate_url"
+                  class="inline-flex items-center justify-center gap-[7px] h-[32px] px-[14px] py-0 border border-[color:var(--line)] rounded-[calc(var(--radius)*0.6667)] text-[color:var(--fg-dim)] text-[calc(12px*var(--text-scale,1))] font-medium cursor-pointer transition-[background,border-color,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--accent)]"
+                  type="button"
+                  title="Поддержать артиста донатом"
+                  @click="openDonate"
+                >
+                  <Icon name="mingcute:heart-hand-line" :size="15" class="text-[color:var(--accent)]" />
+                  <span>Донат</span>
+                </button>
+
+                <button
+                  class="inline-flex items-center justify-center gap-[7px] h-[32px] px-[12px] py-0 border border-[color:var(--line)] rounded-[calc(var(--radius)*0.6667)] text-[color:var(--fg-dim)] text-[calc(12px*var(--text-scale,1))] font-medium cursor-pointer transition-[background,border-color,color] duration-[120ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)]"
+                  type="button"
+                  :title="isArtistPinned ? 'Открепить артиста' : 'Закрепить артиста'"
+                  @click="togglePinArtist"
+                >
+                  <Icon
+                    :name="isArtistPinned ? 'mingcute:pin-2-fill' : 'mingcute:pin-2-line'"
+                    :size="15"
+                    :class="isArtistPinned ? 'text-[color:var(--accent)]' : ''"
+                  />
+                  <span>{{ isArtistPinned ? 'Откреплен' : 'Закрепить' }}</span>
+                </button>
+
                 <TrailerButton
                   kind="artist"
                   :id="artist.id"
@@ -151,6 +183,14 @@
                       >
                         <Icon name="mingcute:add-circle-line" :size="17" />
                         <span>Популярное в очередь</span>
+                      </div>
+                      <div
+                        class="flex items-center gap-[8px] h-[26px] px-[7px] py-0 rounded-[calc(var(--radius)*0.5833)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
+                        v-close-popup
+                        @click="togglePinArtist"
+                      >
+                        <Icon :name="isArtistPinned ? 'mingcute:pin-2-fill' : 'mingcute:pin-2-line'" :size="17" />
+                        <span>{{ isArtistPinned ? "Открепить из меню" : "Закрепить в меню" }}</span>
                       </div>
                       <div
                         class="flex items-center gap-[8px] h-[26px] px-[7px] py-0 rounded-[calc(var(--radius)*0.5833)] text-[calc(12px*var(--text-scale,1))] leading-none text-[color:var(--fg-dim)] cursor-pointer whitespace-nowrap select-none transition-[background,color] duration-[100ms] hover:bg-[var(--hover)] hover:text-[color:var(--fg)] [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:flex-none [&_svg]:text-[color:var(--fg-faint)] [&_svg]:transition-colors [&:hover_svg]:text-[color:var(--fg)] [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis"
@@ -487,6 +527,138 @@
             </div>
           </template>
 
+          <!-- ── Clips section ──────────────────────────────────── -->
+          <template v-if="clips.length">
+            <div class="flex items-end justify-between mt-[34px] mx-0 mb-[12px] gap-[12px]">
+              <div class="text-[calc(17px*var(--text-scale,1))] font-semibold tracking-[-0.02em]">
+                Клипы <span class="text-[color:var(--fg-faint)] text-[13px] font-normal">{{ clips.length }}</span>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap gap-[14px]">
+              <div
+                v-for="(c, i) in clips"
+                :key="c.id"
+                class="group relative rounded-[12px] overflow-hidden cursor-pointer bg-[var(--surface-2)] hover:bg-[var(--surface)] transition-[background] duration-[160ms]"
+                style="width: 220px"
+                @click="openClip(c, i)"
+              >
+                <!-- 16:9 cover -->
+                <div class="relative w-full" style="aspect-ratio: 16/9">
+                  <img
+                    v-if="c.cover_url"
+                    :src="c.cover_url"
+                    loading="lazy"
+                    decoding="async"
+                    class="w-full h-full object-cover block"
+                  />
+                  <div v-else class="w-full h-full flex items-center justify-center text-[color:var(--fg-faint)]">
+                    <Icon name="mingcute:video-line" :size="28" />
+                  </div>
+                  <!-- Hover overlay -->
+                  <div class="absolute inset-0 bg-[rgba(0,0,0,0.38)] opacity-0 group-hover:opacity-100 transition-opacity duration-[160ms] flex items-center justify-center">
+                    <div class="w-[42px] h-[42px] rounded-full bg-[rgba(255,255,255,0.92)] flex items-center justify-center">
+                      <Icon name="mingcute:play-fill" :size="20" class="text-[#111]" />
+                    </div>
+                  </div>
+                  <!-- Duration badge -->
+                  <div
+                    v-if="c.duration_ms"
+                    class="absolute right-[7px] bottom-[7px] px-[7px] py-[2px] rounded-[6px] bg-[rgba(0,0,0,0.72)] text-[#fff] text-[11px] font-medium pointer-events-none"
+                  >
+                    {{ formatDuration(c.duration_ms) }}
+                  </div>
+                </div>
+                <!-- Info -->
+                <div class="p-[10px]">
+                  <div class="text-[calc(13px*var(--text-scale,1))] font-medium truncate">{{ c.title }}</div>
+                  <div class="text-[color:var(--fg-faint)] text-[calc(11px*var(--text-scale,1))] truncate">
+                    {{ c.artists.length ? c.artists.map((a) => a.name).join(', ') : artist?.name }}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </template>
+
+          <template v-if="similarArtists.length">
+            <div
+              class="flex items-end justify-between mt-[34px] mx-0 mb-[12px] gap-[12px]"
+            >
+              <div
+                class="text-[calc(17px*var(--text-scale,1))] font-semibold tracking-[-0.02em]"
+              >
+                Похожие исполнители
+              </div>
+              <div class="flex items-center gap-[8px] ml-auto">
+                <span class="text-[color:var(--fg-faint)] text-[calc(13px*var(--text-scale,1))] mr-[4px]">
+                  {{ pluralWord(similarArtists.length, "артист", "артиста", "артистов") }}
+                </span>
+                <button
+                  v-if="similarArtists.length > INITIAL_SIMILAR_LIMIT"
+                  class="inline-flex items-center p-0 border-0 bg-transparent text-[color:var(--fg-faint)] cursor-pointer text-[12px] gap-[4px] whitespace-nowrap appearance-none transition-colors hover:text-[color:var(--fg)]"
+                  type="button"
+                  @click="showAllSimilar = !showAllSimilar"
+                >
+                  <span>{{ showAllSimilar ? "Свернуть" : `Все ${similarArtists.length}` }}</span>
+                  <Icon
+                    :name="showAllSimilar ? 'mingcute:up-line' : 'mingcute:down-line'"
+                    :size="15"
+                  />
+                </button>
+              </div>
+            </div>
+
+            <div
+              class="grid grid-cols-6 gap-[14px] max-[1280px]:grid-cols-5 max-[1024px]:grid-cols-4 max-[768px]:grid-cols-3 max-[480px]:grid-cols-2"
+            >
+              <div
+                v-for="a in displayedSimilarArtists"
+                :key="a.id"
+                class="group text-center rounded-[calc(var(--radius)*1.1667)] p-[10px] cursor-pointer transition-[background] duration-[160ms] ease-[ease] hover:bg-[var(--surface)] select-none"
+                @click="router.push(`/artist/${a.id}`)"
+              >
+                <div
+                  class="cover cover-round rounded-full overflow-hidden bg-[var(--surface-2)] flex items-center justify-center flex-none w-full aspect-square transition-transform duration-[160ms] group-hover:scale-[1.03] [&_img]:w-full [&_img]:h-full [&_img]:object-cover [&_img]:block"
+                >
+                  <img
+                    v-if="a.cover_url"
+                    loading="lazy"
+                    decoding="async"
+                    :src="a.cover_url"
+                  />
+                  <Icon
+                    v-else
+                    name="mingcute:user-2-line"
+                    :size="32"
+                    class="text-[color:var(--fg-faint)]"
+                  />
+                </div>
+                <div
+                  class="text-[calc(13px*var(--text-scale,1))] font-medium truncate mt-[10px] text-[color:var(--fg)] group-hover:text-[color:var(--accent)] transition-colors"
+                >
+                  {{ a.name }}
+                </div>
+              </div>
+            </div>
+
+            <div
+              v-if="similarArtists.length > INITIAL_SIMILAR_LIMIT"
+              class="mt-[16px] flex justify-center"
+            >
+              <button
+                class="inline-flex items-center justify-center gap-[6px] h-[32px] px-[18px] rounded-[8px] bg-[var(--surface)] border border-[color:var(--line)] text-[color:var(--fg-dim)] text-[12.5px] font-medium cursor-pointer transition-colors hover:bg-[var(--hover)] hover:text-[color:var(--fg)] select-none"
+                type="button"
+                @click="showAllSimilar = !showAllSimilar"
+              >
+                <span>{{ showAllSimilar ? "Свернуть похожих" : `Ещё ${similarArtists.length - INITIAL_SIMILAR_LIMIT}...` }}</span>
+                <Icon
+                  :name="showAllSimilar ? 'mingcute:up-line' : 'mingcute:down-line'"
+                  :size="14"
+                />
+              </button>
+            </div>
+          </template>
+
           <ImageViewer
             v-model:open="viewerOpen"
             :images="coverImages"
@@ -517,7 +689,7 @@ import { useRouter } from "vue-router";
 import { Notify } from "quasar";
 import { api } from "@/api/client";
 
-import type { ArtistLink, ArtistPage, ConcertBrief } from "@/api/types";
+import type { Artist, ArtistLink, ArtistPage, Clip, ConcertBrief } from "@/api/types";
 import LazyTracks from "@/components/common/LazyTracks.vue";
 import TrackRow from "@/components/common/TrackRow.vue";
 import ImageViewer from "@/components/common/ImageViewer.vue";
@@ -525,11 +697,13 @@ import ArtistInfoDialog from "@/components/dialog/ArtistInfoDialog.vue";
 import AiTag from "@/components/common/AiTag.vue";
 import TrailerButton from "@/components/common/TrailerButton.vue";
 import ConcertCard from "@/components/common/ConcertCard.vue";
-import { plural, pluralWord } from "@/lib/format";
+import { formatDuration, plural, pluralWord } from "@/lib/format";
 import { readCache, swr } from "@/lib/cache";
 import { recordArtistStats } from "@/lib/artistStats";
 import { ensureAiArtists, isAiArtist } from "@/lib/aiTag";
 import { usePlayerStore } from "@/stores/player/index";
+import { useVideoStore } from "@/stores/video";
+import { useLibraryStore } from "@/stores/library";
 
 const props = defineProps<{ id: string }>();
 const concerts = ref<ConcertBrief[]>([]);
@@ -558,14 +732,99 @@ async function loadConcerts() {
   }
 }
 
+const similarArtists = ref<Artist[]>([]);
+const INITIAL_SIMILAR_LIMIT = 6;
+const showAllSimilar = ref(false);
+const displayedSimilarArtists = computed(() => {
+  if (
+    showAllSimilar.value ||
+    similarArtists.value.length <= INITIAL_SIMILAR_LIMIT
+  ) {
+    return similarArtists.value;
+  }
+  return similarArtists.value.slice(0, INITIAL_SIMILAR_LIMIT);
+});
+
+async function loadSimilarArtists() {
+  const cacheKey = `artist.similar.${props.id}`;
+  const cached = readCache<Artist[]>(cacheKey);
+  if (cached) similarArtists.value = cached;
+
+  try {
+    await swr<Artist[]>(cacheKey, () => api.similarArtists(props.id), {
+      onData: (data) => {
+        similarArtists.value = data;
+        const ids = data.map((a) => a.id);
+        if (ids.length) ensureAiArtists(ids);
+      },
+    });
+  } catch {
+    if (!cached) similarArtists.value = [];
+  }
+}
+
 const router = useRouter();
 const player = usePlayerStore();
+const videoStore = useVideoStore();
+const libraryStore = useLibraryStore();
 const artist = ref<ArtistPage | null>(null);
 const loading = ref(false);
+const clips = ref<Clip[]>([]);
 const popular = computed(() => artist.value?.tracks ?? []);
 const viewerOpen = ref(false);
 const infoOpen = ref(false);
 const headerCollapsed = ref(false);
+
+const isArtistPinned = computed(() => {
+  return artist.value ? libraryStore.isArtistPinned(artist.value.id) : false;
+});
+
+function togglePinArtist() {
+  if (!artist.value) return;
+  libraryStore.togglePinArtist({
+    id: artist.value.id,
+    name: artist.value.name,
+    cover_url: artist.value.cover_url,
+  });
+}
+
+const artistLabel = computed(() => {
+  if (!artist.value) return "";
+  const parts: string[] = [];
+  if (artist.value.labels?.length) parts.push(artist.value.labels.join(", "));
+  if (artist.value.major && !artist.value.labels?.includes(artist.value.major)) {
+    parts.push(artist.value.major);
+  }
+  return parts.join(" · ");
+});
+
+function openDonate() {
+  if (!artist.value?.donate_url) return;
+  window.open(artist.value.donate_url, "_blank");
+}
+
+function openClip(c: Clip, index: number) {
+  const defaultArtist = artist.value
+    ? [{ id: artist.value.id, name: artist.value.name, cover_url: artist.value.cover_url }]
+    : [];
+  const all = clips.value.map((item) => ({
+    ...item,
+    artists: item.artists && item.artists.length ? item.artists : defaultArtist,
+  }));
+  const current = all[index] ?? {
+    ...c,
+    artists: c.artists && c.artists.length ? c.artists : defaultArtist,
+  };
+  videoStore.open(current, all, index);
+}
+
+async function loadClips() {
+  try {
+    clips.value = await api.artistClips(props.id);
+  } catch {
+    clips.value = [];
+  }
+}
 
 type AlbumSort = "year" | "title";
 const albumSort = ref<AlbumSort>("year");
@@ -783,6 +1042,11 @@ async function load() {
   concerts.value = [];
   showAllConcerts.value = false;
   void loadConcerts();
+  similarArtists.value = [];
+  showAllSimilar.value = false;
+  void loadSimilarArtists();
+  clips.value = [];
+  void loadClips();
   const key = `artist.${props.id}`;
   headerCollapsed.value = false;
   const cached = readCache<ArtistPage>(key);

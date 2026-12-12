@@ -56,6 +56,14 @@
               {{ fact.delta }}
             </span>
           </div>
+
+          <div
+            v-if="labelInfo"
+            class="flex items-baseline gap-[8px] py-[7px] text-[13px] border-t border-[color:var(--line)]"
+          >
+            <span class="flex-1 text-[color:var(--fg-dim)]">Лейбл / Дистрибьютор</span>
+            <span class="font-medium text-right">{{ labelInfo }}</span>
+          </div>
         </div>
 
         <div
@@ -167,6 +175,17 @@ watch(
 const subtitle = computed(() => {
   const genres = props.artist?.genres ?? [];
   return genres.length ? genres.slice(0, 3).join(" · ") : "Артист";
+});
+
+const labelInfo = computed(() => {
+  const parts: string[] = [];
+  if (props.artist?.labels?.length) {
+    parts.push(props.artist.labels.join(", "));
+  }
+  if (props.artist?.major && !props.artist.labels?.includes(props.artist.major)) {
+    parts.push(props.artist.major);
+  }
+  return parts.join(" · ");
 });
 
 const count = (value: number) => value.toLocaleString("ru-RU");
